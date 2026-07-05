@@ -5,7 +5,7 @@ $i18n = [
 // ── Basics ────────────────────────────────────────────────────────────────
 	'lang_Menu_Title'			=> 'GS Ratings',
 	'lang_Page_Title'			=> 'GS Ratings',
-	'lang_Description'			=> 'Star ratings and thumbs up/down votes for any element - shortcodes + template tags, no login required.',
+	'lang_Description'			=> 'Star ratings and thumbs up/down votes for any element - shortcodes + template tags.',
 
 // ── Admin tabs ────────────────────────────────────────────────────────────
 	'lang_Tab_Ratings'			=> 'All Ratings',
@@ -48,6 +48,12 @@ $i18n = [
 	'lang_Icon_Flat'			=> 'Flat',
 	'lang_Icon_Gradient'		=> 'Gradient',
 	'lang_Save_Settings'		=> 'Save Settings',
+	'lang_Salt_Head'			=> 'Anti-spam salt',
+	'lang_Salt_Hint'			=> "Used to anonymize visitor IP addresses before storing them - generated automatically, no setup needed. Regenerating it resets the anti-spam window for any visits already in progress, but doesn't affect ratings or votes.",
+	'lang_Salt_Last_Updated'	=> 'Last generated: %s',
+	'lang_Salt_Regenerate'		=> 'Regenerate',
+	'lang_Salt_Regenerate_Confirm'	=> 'Regenerate the anti-spam salt? This briefly resets the anti-spam window for anyone currently browsing, but ratings and votes are unaffected.',
+	'lang_Salt_Regenerated'		=> 'Anti-spam salt regenerated.',
 
 // ── Usage tab ─────────────────────────────────────────────────────────────
 	'lang_Usage_Shortcode_Head'	=> 'Shortcode',

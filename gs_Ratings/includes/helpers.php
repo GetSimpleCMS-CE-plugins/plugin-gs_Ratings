@@ -111,12 +111,34 @@ function GSSR_get_ip_hash() {
 	$ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
 	// Respect a trusted proxy header only if you explicitly configure one;
 	// left as REMOTE_ADDR here to avoid trusting spoofable headers by default.
-	return hash('sha256', $ip . GSSR_SALT);
+	return hash('sha256', $ip . GSSR_get_salt());
 }
 
+/**
+ * Generated automatically on first use (using GS's own generate_salt(),
+ * confirmed in template_functions.php) and stored in the settings
+ * table, rather than requiring a developer to hand-edit a constant in
+ * the plugin file - a normal admin user would never find that. See the
+ * "Anti-spam salt" section on the Settings tab for the regenerate
+ * option. Queried directly rather than through GSSR_get_settings()'s
+ * cache, so a freshly-generated or regenerated value is always current
+ * within the same request.
+ */
 function GSSR_get_salt() {
-	if (defined('GSSR_SALT')) return GSSR_SALT;
-	return 'gssr-default-salt-change-me';
+	$db = GSSR_get_db();
+	$stmt = $db->prepare("SELECT value FROM settings WHERE key = 'ip_salt'");
+	$stmt->execute();
+	$salt = $stmt->fetchColumn();
+	if ($salt) return $salt;
+
+	$salt = GSSR_generate_salt();
+	GSSR_save_setting('ip_salt', $salt);
+	GSSR_save_setting('ip_salt_updated_at', time());
+	return $salt;
+}
+
+function GSSR_generate_salt() {
+	return function_exists('generate_salt') ? generate_salt() : bin2hex(random_bytes(16));
 }
 
 /**

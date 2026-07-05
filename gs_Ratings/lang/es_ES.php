@@ -5,7 +5,7 @@ $i18n = [
 // ── Basics ────────────────────────────────────────────────────────────────
 	'lang_Menu_Title'			=> 'GS Ratings',
 	'lang_Page_Title'			=> 'GS Ratings',
-	'lang_Description'			=> 'Valoraciones con estrellas y votos de Me gusta/No me gusta para cualquier elemento mediante shortcodes y etiquetas de plantilla, sin necesidad de iniciar sesión.',
+	'lang_Description'			=> 'Valoraciones con estrellas y votos de Me gusta/No me gusta para cualquier elemento mediante shortcodes y etiquetas de plantilla.',
 
 // ── Admin tabs ────────────────────────────────────────────────────────────
 	'lang_Tab_Ratings'			=> 'Valoraciones',
@@ -48,6 +48,12 @@ $i18n = [
 	'lang_Icon_Flat'			=> 'Plano',
 	'lang_Icon_Gradient'		=> 'Degradado',
 	'lang_Save_Settings'		=> 'Guardar configuración',
+	'lang_Salt_Head'			=> 'Sal anti-spam',
+	'lang_Salt_Hint'			=> 'Se usa para anonimizar las direcciones IP de los visitantes antes de guardarlas - se genera automáticamente, sin necesidad de configuración. Regenerarla reinicia la ventana anti-spam para las visitas en curso, pero no afecta a las valoraciones ni a los votos.',
+	'lang_Salt_Last_Updated'	=> 'Última generación: %s',
+	'lang_Salt_Regenerate'		=> 'Regenerar',
+	'lang_Salt_Regenerate_Confirm'	=> '¿Regenerar la sal anti-spam? Esto reinicia brevemente la ventana anti-spam para quien esté navegando en ese momento, pero las valoraciones y los votos no se ven afectados.',
+	'lang_Salt_Regenerated'		=> 'Sal anti-spam regenerada.',
 
 // ── Usage tab ─────────────────────────────────────────────────────────────
 	'lang_Usage_Shortcode_Head'	=> 'Shortcode',
