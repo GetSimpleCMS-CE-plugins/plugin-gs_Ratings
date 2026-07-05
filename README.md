@@ -104,6 +104,57 @@ Template tag:
 
 Both accept the same optional `size`/`style` overrides as the star rating.
 
+## Using the current page as the ID
+
+In a theme template (not the shortcode), you can use GS's own
+`get_page_slug()` tag to automatically give every page its own rating,
+instead of typing an `id` by hand:
+
+```php
+<?php gs_star_rating(get_page_slug(false)); ?>
+<?php gs_updown_vote(get_page_slug(false)); ?>
+```
+
+This only works in template files - the shortcode's `id="..."` is static
+text parsed from the page content, so it can't call a PHP function. For
+content-based use you'll still need to type the page's slug manually.
+Note: the homepage's slug is `index`.
+
+## Dynamic / JS-rendered content
+
+For content built client-side after page load (JS-rendered galleries,
+cards, lists, etc.), the shortcode can't help - it only expands text
+already in the page's stored content, before your JS ever runs. Instead,
+add an empty placeholder slot per item, then fetch and insert the widget
+markup once your items exist in the DOM.
+
+Placeholder slot (per item):
+```html
+<div class="gssr-slot" data-id="my-item-id"></div>
+```
+
+After your items are inserted into the page:
+```js
+GSRatings.fetchMany('rating', ['my-item-id', 'another-id']).then(function (html) {
+    document.querySelectorAll('.gssr-slot').forEach(function (slot) {
+        var id = slot.dataset.id;
+        if (html[id]) slot.innerHTML = html[id];
+    });
+    GSRatings.init();
+});
+```
+
+`fetchMany()` renders any number of IDs in a single request. `init()`
+wires up whatever widget markup exists on the page that hasn't been
+activated yet - safe to call again later if more items get added. Use
+`'updown'` instead of `'rating'` for the thumbs widget.
+
+## Reference
+
+- [Plugin Creation](https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-Creation)
+- [Plugin Hooks & Filters](https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-Hooks-&-Filters)
+- [Plugin functions](https://github.com/GetSimpleCMS-CE/GetSimpleCMS-CE/wiki/Plugin-functions)
+
 ## Translations
 
 All user-facing text (admin panel + front-end widget messages) is routed
@@ -117,3 +168,4 @@ widget can optionally be pinned to a specific language from the Settings
 tab (**Front-end language**), independent of the admin language - useful
 if your site's audience language differs from your own. Only languages
 with an actual lang file show up in that dropdown.
+

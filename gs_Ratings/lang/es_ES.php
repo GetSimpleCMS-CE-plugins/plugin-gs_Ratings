@@ -1,0 +1,91 @@
+<?php
+
+$i18n = [
+
+// ── Basics ────────────────────────────────────────────────────────────────
+	'lang_Menu_Title'			=> 'GS Ratings',
+	'lang_Page_Title'			=> 'GS Ratings',
+	'lang_Description'			=> 'Valoraciones con estrellas y votos de Me gusta/No me gusta para cualquier elemento mediante shortcodes y etiquetas de plantilla, sin necesidad de iniciar sesión.',
+
+// ── Admin tabs ────────────────────────────────────────────────────────────
+	'lang_Tab_Ratings'			=> 'Valoraciones',
+	'lang_Tab_Settings'			=> 'Configuración',
+	'lang_Tab_Usage'			=> 'Ayuda',
+
+// ── All Ratings tab ───────────────────────────────────────────────────────
+	'lang_No_Ratings'			=> 'Aún no hay valoraciones. En cuanto un shortcode o una etiqueta de plantilla reciba votos, aparecerán aquí.',
+	'lang_Col_ObjectId'			=> 'ID',
+	'lang_Col_AvgRating'		=> 'Media',
+	'lang_Col_Votes'			=> 'Votos',
+	'lang_Col_LastRated'		=> 'Última valoración',
+	'lang_Reset'				=> 'Reiniciar',
+	'lang_Reset_Confirm'		=> '¿Quieres reiniciar todos los votos de este elemento? Esta acción no se puede deshacer.',
+	'lang_Reset_Done'			=> 'Se han reiniciado las valoraciones de este elemento.',
+	'lang_Settings_Saved'		=> 'Configuración guardada.',
+
+// ── Settings tab ──────────────────────────────────────────────────────────
+	'lang_Star_Ratings'			=> 'Valoraciones con estrellas',
+	'lang_Star_Scale'			=> 'Escala de estrellas',
+	'lang_Default_Size'			=> 'Tamaño predeterminado',
+	'lang_Size_Small'			=> 'Pequeño',
+	'lang_Size_Medium'			=> 'Mediano',
+	'lang_Size_Large'			=> 'Grande',
+	'lang_Default_Style'		=> 'Animación predeterminada',
+	'lang_Style_1'				=> 'Estilo 1 - Pop',
+	'lang_Style_2'				=> 'Estilo 2 - Rebote',
+	'lang_Style_3'				=> 'Estilo 3 - Desvanecer',
+	'lang_Style_4'				=> 'Estilo 4 - Giro',
+	'lang_Style_5'				=> 'Estilo 5 - Sacudir',
+	'lang_Style_6'				=> 'Estilo 6 - Brillo',
+	'lang_Allow_Half'			=> 'Permitir medias estrellas',
+	'lang_Cooldown_Label'		=> 'Tiempo de espera anti-spam (horas)',
+	'lang_Cooldown_Hint'		=> 'Tiempo durante el que se bloquea un nuevo voto desde la misma red tras haber votado. Puedes cambiar tu propio voto en cualquier momento. Si pones 0, se desactiva esta limitación.',
+	'lang_Front_Lang'			=> 'Idioma del sitio',
+	'lang_Front_Lang_Auto'		=> 'Automático (idioma del sitio)',
+	'lang_Front_Lang_Hint'		=> 'Idioma que usarán los textos del widget (votos, mensajes, etc.). Es independiente del idioma del panel de administración. Solo se muestran los idiomas que tienen archivo de traducción.',
+	'lang_Star_Icon_Style'		=> 'Estilo de las estrellas',
+	'lang_Thumb_Icon_Style'		=> 'Estilo de los iconos de Me gusta',
+	'lang_Icon_Flat'			=> 'Plano',
+	'lang_Icon_Gradient'		=> 'Degradado',
+	'lang_Save_Settings'		=> 'Guardar configuración',
+
+// ── Usage tab ─────────────────────────────────────────────────────────────
+	'lang_Usage_Shortcode_Head'	=> 'Shortcode',
+	'lang_Usage_Shortcode_Body'	=> 'Úsalo dentro del contenido de una página o entrada:',
+	'lang_Usage_Overrides'		=> 'Con opciones adicionales:',
+	'lang_Usage_Template_Head'	=> 'Etiqueta de plantilla',
+	'lang_Usage_Template_Body'	=> 'Úsala directamente en los archivos del tema:',
+	'lang_Usage_Attrs_Head'		=> 'Atributos disponibles',
+	'lang_Usage_Attr'			=> 'Atributo',
+	'lang_Usage_Values'			=> 'Valores',
+	'lang_Usage_Default'		=> 'Predeterminado',
+	'lang_Usage_Required'		=> 'obligatorio',
+	'lang_Usage_Only_Id_Required' => 'Solo <code>id</code> es obligatorio. Todo lo demás usará los valores de la pestaña Configuración.',
+	'lang_Usage_Notes_Head'		=> 'Notas',
+	'lang_Usage_Note_Id'		=> 'El <code>id</code> es simplemente una etiqueta. Usa cualquier valor único y permanente, por ejemplo <code>dog-foto</code>, <code>homepage-hero</code> o <code>article-42</code>.',
+	'lang_Usage_Note_Voting'	=> 'No hace falta iniciar sesión para votar. Los votos anónimos se identifican mediante la IP y un token guardado en el navegador, y pueden cambiarse después del tiempo de espera configurado.',
+	'lang_Usage_Updown_Head'	=> 'Me gusta / No me gusta',
+	'lang_Usage_Updown_Intro'	=> 'Un widget independiente de Me gusta / No me gusta que utiliza el mismo tamaño y animación que la valoración con estrellas.',
+	'lang_Usage_Click_To_Select' => 'Haz clic para seleccionar',
+	'lang_Usage_Dynamic_Head'    => 'Usar la página actual como ID',
+	'lang_Usage_Dynamic_Intro'   => 'En una plantilla del tema (no en el shortcode), puedes usar la propia etiqueta <code>get_page_slug()</code> de GS para que cada página tenga automáticamente su propia valoración, sin tener que escribir un ID manualmente:',
+	'lang_Usage_Dynamic_Note'    => 'Esto solo funciona en los archivos de plantilla. El atributo <code>id="..."</code> del shortcode es texto fijo que se procesa a partir del contenido de la página, por lo que no puede llamar a una función PHP. Si lo usas en el contenido, tendrás que escribir manualmente el slug de la página. Nota: el slug de la página de inicio es <code>index</code>.',
+	'lang_Usage_References_Head' => 'Referencia',
+	'lang_Usage_JS_Head'         => 'Contenido dinámico generado con JavaScript',
+	'lang_Usage_JS_Intro'        => 'Si el contenido se genera en el navegador después de cargar la página (galerías, tarjetas, listas, etc. creadas con JavaScript), el shortcode no sirve, ya que solo procesa el contenido que ya existe en la página antes de que se ejecute el JavaScript. En su lugar, añade un contenedor vacío para cada elemento y, cuando ya existan en el DOM, obtén e inserta el HTML del widget:',
+	'lang_Usage_JS_Slot'         => 'Contenedor (uno por elemento):',
+	'lang_Usage_JS_Fetch'        => 'Cuando los elementos ya estén insertados en la página:',
+	'lang_Usage_JS_Note'         => '<code>fetchMany()</code> genera cualquier cantidad de IDs en una sola petición. <code>init()</code> inicializa todos los widgets de la página que aún no se hayan activado, por lo que puedes volver a llamarlo sin problema si más tarde se añaden nuevos elementos. Usa <code>updown</code> en lugar de <code>rating</code> para el widget de Me gusta / No me gusta.',
+
+// ── Front-end widget ──────────────────────────────────────────────────────
+	'lang_Rate_This'			=> 'Valóralo',
+	'lang_Thumb_Up'				=> 'Me gusta',
+	'lang_Thumb_Down'			=> 'No me gusta',
+	'lang_Thanks'				=> '¡Gracias por valorar!',
+	'lang_Vote_Singular'		=> 'voto',
+	'lang_Vote_Plural'			=> 'votos',
+	'lang_Generic_Error'		=> 'No se ha podido guardar tu valoración.',
+	'lang_Network_Error'		=> 'Error de conexión. Inténtalo de nuevo.',
+	'lang_Cooldown_Network'		=> 'Ya se ha enviado una valoración recientemente desde esta red.',
+
+];

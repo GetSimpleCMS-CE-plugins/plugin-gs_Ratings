@@ -1,0 +1,91 @@
+<?php
+
+$i18n = [
+
+// ── Basics ────────────────────────────────────────────────────────────────
+	'lang_Menu_Title'			=> 'GS Ratings',
+	'lang_Page_Title'			=> 'GS Ratings',
+	'lang_Description'			=> 'Star ratings and thumbs up/down votes for any element - shortcodes + template tags, no login required.',
+
+// ── Admin tabs ────────────────────────────────────────────────────────────
+	'lang_Tab_Ratings'			=> 'All Ratings',
+	'lang_Tab_Settings'			=> 'Settings',
+	'lang_Tab_Usage'			=> 'Help',
+
+// ── All Ratings tab ───────────────────────────────────────────────────────
+	'lang_No_Ratings'			=> "No ratings yet. Once a shortcode or template tag collects votes, they'll show up here.",
+	'lang_Col_ObjectId'			=> 'Object ID',
+	'lang_Col_AvgRating'		=> 'Avg Rating',
+	'lang_Col_Votes'			=> '# Votes',
+	'lang_Col_LastRated'		=> 'Last Rated',
+	'lang_Reset'				=> 'Reset',
+	'lang_Reset_Confirm'		=> 'Reset all votes for this object? This cannot be undone.',
+	'lang_Reset_Done'			=> 'Ratings reset for that object.',
+	'lang_Settings_Saved'		=> 'Settings saved.',
+
+// ── Settings tab ──────────────────────────────────────────────────────────
+	'lang_Star_Ratings'			=> 'Star Ratings',
+	'lang_Star_Scale'			=> 'Star scale',
+	'lang_Default_Size'			=> 'Default size',
+	'lang_Size_Small'			=> 'Small',
+	'lang_Size_Medium'			=> 'Medium',
+	'lang_Size_Large'			=> 'Large',
+	'lang_Default_Style'		=> 'Default animation style',
+	'lang_Style_1'				=> 'Style 1 - Pop',
+	'lang_Style_2'				=> 'Style 2 - Bounce',
+	'lang_Style_3'				=> 'Style 3 - Fade',
+	'lang_Style_4'				=> 'Style 4 - Flip',
+	'lang_Style_5'				=> 'Style 5 - Shake',
+	'lang_Style_6'				=> 'Style 6 - Glow',
+	'lang_Allow_Half'			=> 'Allow half-star ratings',
+	'lang_Cooldown_Label'		=> 'Anti-spam window (hours)',
+	'lang_Cooldown_Hint'		=> "How long to block a new vote from the same network after one has already been cast. Doesn't affect changing your own existing vote, which is always immediate. 0 disables this check.",
+	'lang_Front_Lang'			=> 'Front-end language',
+	'lang_Front_Lang_Auto'		=> 'Automatic (site default)',
+	'lang_Front_Lang_Hint'		=> "Which language the front-end widget's text uses (votes, messages, etc). This is independent of the admin panel's own language. Only lists languages that actually have a translation file.",
+	'lang_Star_Icon_Style'		=> 'Star icon style',
+	'lang_Thumb_Icon_Style'		=> 'Thumbs icon style',
+	'lang_Icon_Flat'			=> 'Flat',
+	'lang_Icon_Gradient'		=> 'Gradient',
+	'lang_Save_Settings'		=> 'Save Settings',
+
+// ── Usage tab ─────────────────────────────────────────────────────────────
+	'lang_Usage_Shortcode_Head'	=> 'Shortcode',
+	'lang_Usage_Shortcode_Body'	=> 'Use inside page or post content:',
+	'lang_Usage_Overrides'		=> 'With optional overrides:',
+	'lang_Usage_Template_Head'	=> 'Template tag',
+	'lang_Usage_Template_Body'	=> 'Use directly in theme files:',
+	'lang_Usage_Attrs_Head'		=> 'Available attributes',
+	'lang_Usage_Attr'			=> 'Attribute',
+	'lang_Usage_Values'			=> 'Values',
+	'lang_Usage_Default'		=> 'Default',
+	'lang_Usage_Required'		=> 'required',
+	'lang_Usage_Only_Id_Required' => 'Only <code>id</code> is required - everything else falls back to the Settings tab defaults.',
+	'lang_Usage_Notes_Head'		=> 'Notes',
+	'lang_Usage_Note_Id'		=> 'The <code>id</code> you choose is just a label - use anything unique and stable, e.g. <code>dog-foto</code>, <code>homepage-hero</code>, <code>article-42</code>.',
+	'lang_Usage_Note_Voting'	=> 'Voting requires no login. Anonymous votes are tracked by IP + a browser-stored token, and can be changed after the cooldown period in Settings.',
+	'lang_Usage_Updown_Head'	=> 'Up/Down Votes',
+	'lang_Usage_Updown_Intro'	=> 'A separate thumbs up / thumbs down widget, using the same size and animation style settings as the star rating above.',
+	'lang_Usage_Click_To_Select' => 'Click to select',
+	'lang_Usage_Dynamic_Head'    => 'Using the current page as the ID',
+	'lang_Usage_Dynamic_Intro'   => 'In a theme template (not the shortcode), you can use GS\'s own <code>get_page_slug()</code> tag to automatically give every page its own rating, instead of typing an id by hand:',
+	'lang_Usage_Dynamic_Note'    => 'This only works in template files. The shortcode\'s <code>id="..."</code> is static text parsed from the page content, so it can\'t call a PHP function - for content-based use you\'ll still need to type the page\'s slug manually. Note: the homepage\'s slug is "index".',
+	'lang_Usage_References_Head' => 'Reference',
+	'lang_Usage_JS_Head'         => 'Dynamic / JS-rendered content',
+	'lang_Usage_JS_Intro'        => 'For content built client-side after page load (JS-rendered galleries, cards, lists, etc.), the shortcode can\'t help - it only expands text already in the page\'s stored content, before your JS ever runs. Instead, add an empty placeholder slot per item, then fetch and insert the widget markup once your items exist in the DOM:',
+	'lang_Usage_JS_Slot'         => 'Placeholder slot (per item):',
+	'lang_Usage_JS_Fetch'        => 'After your items are inserted into the page:',
+	'lang_Usage_JS_Note'         => '<code>fetchMany()</code> renders any number of IDs in a single request. <code>init()</code> wires up whatever widget markup exists on the page that hasn\'t been activated yet - safe to call again later if more items get added. Use <code>updown</code> instead of <code>rating</code> for the thumbs widget.',
+
+// ── Front-end widget ──────────────────────────────────────────────────────
+	'lang_Rate_This'			=> 'Rate this',
+	'lang_Thumb_Up'				=> 'Thumbs up',
+	'lang_Thumb_Down'			=> 'Thumbs down',
+	'lang_Thanks'				=> 'Thanks for rating!',
+	'lang_Vote_Singular'		=> 'vote',
+	'lang_Vote_Plural'			=> 'votes',
+	'lang_Generic_Error'		=> 'Could not save your rating.',
+	'lang_Network_Error'		=> 'Network error - please try again.',
+	'lang_Cooldown_Network'		=> 'A rating was already submitted recently from this network.',
+
+];
