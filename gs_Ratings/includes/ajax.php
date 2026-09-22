@@ -3,26 +3,44 @@
  * GS Star Rating - AJAX handler
  *
  * Handles vote submission from the front-end widget. Hooked via
- * 'index-pretemplate' (see gs_Ratings.php) so it runs before GS
- * renders the theme - confirmed pattern from Form Builder Pro's own
- * front-end submission handling.
+ * 'index-pretemplate' (see gs_Ratings.php).
  */
 
 if (!defined('IN_GS')) die('Direct access not allowed.');
 
+function GSSR_is_valid_id($id) {
+	// Restrict IDs to safe characters and reasonable length (1-128 chars)
+	return (bool)preg_match('/^[a-zA-Z0-9_\-\.]{1,128}$/', $id);
+}
+
+function GSSR_is_valid_token($token) {
+	// Restrict tokens to standard hex/base64-safe strings (1-64 chars)
+	return (bool)preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', $token);
+}
+
 function GSSR_handle_ajax() {
 	if (empty($_REQUEST['gssr_action'])) return;
 
-	header('Content-Type: application/json');
+	header('Content-Type: application/json; charset=utf-8');
 
-	$action = $_REQUEST['gssr_action'];
+	$action = (string)$_REQUEST['gssr_action'];
 
 	if ($action === 'submit') {
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+			http_response_code(405);
+			echo json_encode(array('error' => 'method_not_allowed'));
+			exit;
+		}
 		GSSR_ajax_submit();
 	} elseif ($action === 'submit_updown') {
+		if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+			http_response_code(405);
+			echo json_encode(array('error' => 'method_not_allowed'));
+			exit;
+		}
 		GSSR_ajax_submit_updown();
-    } elseif ($action === 'render_widgets') {
-        GSSR_ajax_render_widgets();
+	} elseif ($action === 'render_widgets') {
+		GSSR_ajax_render_widgets();
 	} else {
 		http_response_code(400);
 		echo json_encode(array('error' => 'unknown_action'));
@@ -31,23 +49,24 @@ function GSSR_handle_ajax() {
 }
 
 /**
- * Renders widget markup for a batch of object IDs on demand - for content
- * built client-side (JS-rendered galleries/cards, etc.) where there's no
- * page content for the shortcode's PHP-side filter to ever see. The JS
- * widget file's re-init hook (GSRatings.init()) then wires up whatever
- * markup gets inserted using this.
+ * Renders widget markup for a batch of object IDs on demand.
  */
 function GSSR_ajax_render_widgets() {
-    $type = (isset($_REQUEST['type']) && $_REQUEST['type'] === 'updown') ? 'updown' : 'rating';
-    $idsRaw = isset($_REQUEST['ids']) ? $_REQUEST['ids'] : '';
-    $ids = array_filter(array_map('trim', explode(',', $idsRaw)));
+	$type = (isset($_REQUEST['type']) && $_REQUEST['type'] === 'updown') ? 'updown' : 'rating';
+	$idsRaw = isset($_REQUEST['ids']) ? (string)$_REQUEST['ids'] : '';
+	$ids = array_filter(array_map('trim', explode(',', $idsRaw)));
 
-    $html = array();
-    foreach ($ids as $id) {
-        $html[$id] = ($type === 'updown') ? GSSR_render_updown($id) : GSSR_render_rating($id);
-    }
+	// Limit batch rendering to 50 items per request to mitigate resource exhaustion
+	$ids = array_slice($ids, 0, 50);
 
-    echo json_encode(array('ok' => true, 'type' => $type, 'html' => $html));
+	$html = array();
+	foreach ($ids as $id) {
+		if (GSSR_is_valid_id($id)) {
+			$html[$id] = ($type === 'updown') ? GSSR_render_updown($id) : GSSR_render_rating($id);
+		}
+	}
+
+	echo json_encode(array('ok' => true, 'type' => $type, 'html' => $html));
 }
 
 function GSSR_ajax_submit() {
@@ -57,32 +76,33 @@ function GSSR_ajax_submit() {
 
 	$settings = GSSR_get_settings();
 
-	if ($objectId === '' || $clientToken === '' || $rating <= 0 || $rating > $settings['scale']) {
+	if (
+		!GSSR_is_valid_id($objectId) || 
+		!GSSR_is_valid_token($clientToken) || 
+		$rating <= 0 || 
+		$rating > (float)$settings['scale']
+	) {
 		http_response_code(400);
 		echo json_encode(array('error' => 'invalid_input'));
 		return;
 	}
 
 	// Round to nearest half if half-stars enabled, else nearest whole.
-	$step = $settings['half_stars'] ? 0.5 : 1;
+	$step = !empty($settings['half_stars']) ? 0.5 : 1.0;
 	$rating = round($rating / $step) * $step;
 
 	$db = GSSR_get_db();
 	$ipHash = GSSR_get_ip_hash();
 	$now = time();
-	$cooldownSeconds = $settings['cooldown_hrs'] * 3600;
+	$cooldownSeconds = max(0, (int)$settings['cooldown_hrs']) * 3600;
 
-	// Check for an existing vote from this token on this object. A known
-	// token updates its own vote immediately - the cooldown only exists to
-	// stop someone clearing localStorage and voting again as a "new"
-	// visitor, so it's applied to the IP-based check below instead.
+	// Check for an existing vote from this token on this object.
 	$stmt = $db->prepare("SELECT rating, updated_at FROM ratings WHERE object_id = ? AND client_token = ?");
 	$stmt->execute(array($objectId, $clientToken));
 	$existing = $stmt->fetch(PDO::FETCH_ASSOC);
 
 	if (!$existing) {
-		// New voter identity for this object - check IP hash alone to
-		// catch someone clearing localStorage to re-vote quickly.
+		// New voter identity for this object - check IP hash.
 		$stmt = $db->prepare("SELECT updated_at FROM ratings WHERE object_id = ? AND ip_hash = ? ORDER BY updated_at DESC LIMIT 1");
 		$stmt->execute(array($objectId, $ipHash));
 		$ipRow = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -111,7 +131,7 @@ function GSSR_ajax_submit_updown() {
 	$vote = isset($_POST['vote']) ? (int)$_POST['vote'] : 0;
 	$clientToken = isset($_POST['client_token']) ? trim($_POST['client_token']) : '';
 
-	if ($objectId === '' || $clientToken === '' || ($vote !== 1 && $vote !== -1)) {
+	if (!GSSR_is_valid_id($objectId) || !GSSR_is_valid_token($clientToken) || ($vote !== 1 && $vote !== -1)) {
 		http_response_code(400);
 		echo json_encode(array('error' => 'invalid_input'));
 		return;
@@ -121,16 +141,13 @@ function GSSR_ajax_submit_updown() {
 	$db = GSSR_get_db();
 	$ipHash = GSSR_get_ip_hash();
 	$now = time();
-	$cooldownSeconds = $settings['cooldown_hrs'] * 3600;
+	$cooldownSeconds = max(0, (int)$settings['cooldown_hrs']) * 3600;
 
-	// Same anti-spam approach as star ratings: a known token updates its
-	// own vote immediately, cooldown only applies to a brand-new token
-	// appearing from a recently-active IP.
 	$stmt = $db->prepare("SELECT vote FROM updown_votes WHERE object_id = ? AND client_token = ?");
 	$stmt->execute(array($objectId, $clientToken));
 	$existing = $stmt->fetch(PDO::FETCH_ASSOC);
 
-	if (!$existing) {
+	if (!$existing && $cooldownSeconds > 0) {
 		$stmt = $db->prepare("SELECT updated_at FROM updown_votes WHERE object_id = ? AND ip_hash = ? ORDER BY updated_at DESC LIMIT 1");
 		$stmt->execute(array($objectId, $ipHash));
 		$ipRow = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -156,7 +173,7 @@ function GSSR_ajax_submit_updown() {
 
 function GSSR_ajax_fetch_updown($objectId = null, $userVote = null) {
 	$objectId = $objectId ?: ($_GET['object_id'] ?? '');
-	if ($objectId === '') {
+	if (!GSSR_is_valid_id($objectId)) {
 		http_response_code(400);
 		echo json_encode(array('error' => 'invalid_input'));
 		return;
@@ -169,15 +186,15 @@ function GSSR_ajax_fetch_updown($objectId = null, $userVote = null) {
 
 	echo json_encode(array(
 		'object_id' => $objectId,
-		'up'		=> $row ? (int)$row['up'] : 0,
-		'down'	  => $row ? (int)$row['down'] : 0,
+		'up'        => $row ? (int)$row['up'] : 0,
+		'down'      => $row ? (int)$row['down'] : 0,
 		'user_vote' => $userVote,
 	));
 }
 
 function GSSR_ajax_fetch($objectId = null, $userRating = null) {
 	$objectId = $objectId ?: ($_GET['object_id'] ?? '');
-	if ($objectId === '') {
+	if (!GSSR_is_valid_id($objectId)) {
 		http_response_code(400);
 		echo json_encode(array('error' => 'invalid_input'));
 		return;
@@ -190,8 +207,8 @@ function GSSR_ajax_fetch($objectId = null, $userRating = null) {
 
 	echo json_encode(array(
 		'object_id'   => $objectId,
-		'avg'		 => $row && $row['votes'] > 0 ? round($row['avg'], 2) : 0,
-		'votes'	   => $row ? (int)$row['votes'] : 0,
+		'avg'         => $row && $row['votes'] > 0 ? round((float)$row['avg'], 2) : 0,
+		'votes'       => $row ? (int)$row['votes'] : 0,
 		'user_rating' => $userRating,
 	));
 }

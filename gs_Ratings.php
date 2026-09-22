@@ -4,7 +4,7 @@ if (!defined('IN_GS')) die('Direct access not allowed.');
 /*
 Plugin Name: GS Ratings
 Description: Add star ratings and thumbs up/down votes to any element via shortcodes or template tags. No login required; anonymous votes are deduped by IP + client token with a configurable cooldown.
-Version: 1.1
+Version: 1.2
 Author: risingisland
 Author URI: https://ko-fi.com/ericmontgomery
 Requires: 3.3
@@ -92,7 +92,7 @@ if (!is_frontend()) {
 register_plugin(
 	GSSR_SLUG,
 	i18n_r('gs_Ratings/lang_Menu_Title'),
-	'1.1',
+	'1.2',
 	'risingisland',
 	'https://ko-fi.com/ericmontgomery',
 	i18n_r('gs_Ratings/lang_Description'),
@@ -125,10 +125,36 @@ if (isset($_GET['id']) && $_GET['id'] === GSSR_SLUG) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// ADMIN PAGE  (rendered inside GS chrome by GS itself via register_plugin)
+// CSRF HELPERS
 // ─────────────────────────────────────────────────────────────────────────
 
-// Small polyfills in case this GS install's admin theme doesn't define these.
+function GSSR_get_csrf_token() {
+	if (session_status() === PHP_SESSION_NONE) {
+		@session_start();
+	}
+	if (empty($_SESSION['gssr_csrf_token'])) {
+		$_SESSION['gssr_csrf_token'] = function_exists('random_bytes') 
+			? bin2hex(random_bytes(32)) 
+			: sha1(uniqid(mt_rand(), true));
+	}
+	return $_SESSION['gssr_csrf_token'];
+}
+
+function GSSR_verify_csrf_token($token) {
+	if (empty($token)) return false;
+	if (session_status() === PHP_SESSION_NONE) {
+		@session_start();
+	}
+	if (!empty($_SESSION['gssr_csrf_token']) && hash_equals($_SESSION['gssr_csrf_token'], $token)) {
+		return true;
+	}
+	return false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// ADMIN PAGE
+// ─────────────────────────────────────────────────────────────────────────
+
 if (!function_exists('selected')) {
 	function selected($a, $b) { if ((string)$a === (string)$b) echo ' selected'; }
 }
@@ -144,21 +170,26 @@ function GSSR_admin_page() {
 	$tab = isset($_GET['tab']) ? $_GET['tab'] : 'ratings';
 	$msg = '';
 
-	// --- Handle POST actions (Settings save / Reset votes) -----------------
-	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gssr_nonce'])) {
+	// --- Handle POST actions (Settings save / Reset votes) with verified CSRF ---
+	if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+		$nonce = isset($_POST['gssr_nonce']) ? $_POST['gssr_nonce'] : '';
+
+		if (!GSSR_verify_csrf_token($nonce)) {
+			die('Security check failed: invalid CSRF token.');
+		}
 
 		if (isset($_POST['gssr_save_settings'])) {
-			GSSR_save_setting('scale', max(1, (int)$_POST['scale']));
-			GSSR_save_setting('size', in_array($_POST['size'], array('s','m','l')) ? $_POST['size'] : 's');
-			GSSR_save_setting('style', in_array($_POST['style'], array('1','2','3','4','5','6')) ? $_POST['style'] : '1');
+			GSSR_save_setting('scale', max(1, min(100, (int)$_POST['scale'])));
+			GSSR_save_setting('size', in_array($_POST['size'], array('s','m','l'), true) ? $_POST['size'] : 's');
+			GSSR_save_setting('style', in_array($_POST['style'], array('1','2','3','4','5','6'), true) ? $_POST['style'] : '1');
 			GSSR_save_setting('half_stars', isset($_POST['half_stars']) ? 1 : 0);
-			GSSR_save_setting('cooldown_hrs', max(0, (int)$_POST['cooldown_hrs']));
+			GSSR_save_setting('cooldown_hrs', max(0, min(8760, (int)$_POST['cooldown_hrs'])));
 
 			$postedLang = isset($_POST['front_lang']) ? $_POST['front_lang'] : '';
-			GSSR_save_setting('front_lang', ($postedLang === '' || in_array($postedLang, GSSR_available_locales())) ? $postedLang : '');
+			GSSR_save_setting('front_lang', ($postedLang === '' || in_array($postedLang, GSSR_available_locales(), true)) ? $postedLang : '');
 
-			GSSR_save_setting('star_icon', in_array($_POST['star_icon'], array('flat','gradient')) ? $_POST['star_icon'] : 'flat');
-			GSSR_save_setting('thumb_icon', in_array($_POST['thumb_icon'], array('flat','gradient')) ? $_POST['thumb_icon'] : 'flat');
+			GSSR_save_setting('star_icon', in_array($_POST['star_icon'], array('flat','gradient'), true) ? $_POST['star_icon'] : 'flat');
+			GSSR_save_setting('thumb_icon', in_array($_POST['thumb_icon'], array('flat','gradient'), true) ? $_POST['thumb_icon'] : 'flat');
 
 			$msg = 'saved';
 		}
@@ -184,9 +215,10 @@ function GSSR_admin_page() {
 		}
 	}
 
+	$csrfToken = GSSR_get_csrf_token();
 	$settings = GSSR_get_settings();
 	$locales = GSSR_available_locales();
-	GSSR_get_salt(); // ensure a salt exists this request, so the timestamp below is never empty on first visit
+	GSSR_get_salt();
 	?>
 
 	<div class="gssr-admin-wrap">
@@ -205,9 +237,9 @@ function GSSR_admin_page() {
 		<?php endif; ?>
 
 		<div class="gssr-tabs">
-			<a href="?id=gs_Ratings&tab=ratings" class="<?php echo $tab === 'ratings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" fill-rule="evenodd" d="M7 0h10v1.5h5V24H2V1.5h5zm12.5 4H17v1.5H7V4H4.5v17.5h15zm-8 6.25-1-1.333-1 1.333-1.125 1.5H6.5v2.5h3.125l.375-.5.5-.667 2 2.667 1 1.333 1-1.333 1.125-1.5H17.5v-2.5h-3.125l-.375.5-.5.667z" clip-rule="evenodd"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Ratings')); ?></a>
-			<a href="?id=gs_Ratings&tab=settings" class="<?php echo $tab === 'settings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="m21.16 7.86-1-1.73a1.997 1.997 0 0 0-2.73-.73l-.53.31c-.58-.46-1.22-.83-1.9-1.11V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v.6c-.67.28-1.31.66-1.9 1.11l-.53-.31c-.96-.55-2.18-.22-2.73.73l-1 1.73c-.55.96-.22 2.18.73 2.73l.5.29c-.05.37-.08.74-.08 1.11s.03.74.08 1.11l-.5.29c-.96.55-1.28 1.78-.73 2.73l1 1.73c.55.95 1.78 1.28 2.73.73l.53-.31c.58.46 1.22.83 1.9 1.11v.6c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-.6a8.7 8.7 0 0 0 1.9-1.11l.53.31c.96.55 2.18.22 2.73-.73l1-1.73c.55-.96.22-2.18-.73-2.73l-.5-.29c.05-.37.08-.74.08-1.11s-.03-.74-.08-1.11l.5-.29c.96-.55 1.28-1.78.73-2.73M12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Settings')); ?></a>
-			<a href="?id=gs_Ratings&tab=usage" class="<?php echo $tab === 'usage' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="M12.838 17.638q.362-.363.362-.888t-.362-.888-.888-.362-.887.363-.363.887.363.888.887.362.888-.363M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m.1-14.3q.625 0 1.088.4t.462 1q0 .55-.337.975t-.763.8q-.575.5-1.012 1.1t-.438 1.35q0 .35.263.588t.612.237q.375 0 .638-.25t.337-.625q.1-.525.45-.937t.75-.788q.575-.55.988-1.2t.412-1.45q0-1.275-1.037-2.087T12.1 6q-.95 0-1.812.4T8.975 7.625q-.175.3-.112.638t.337.512q.35.2.725.125t.625-.425q.275-.375.688-.575t.862-.2"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Usage')); ?></a>
+			<a href="load.php?id=gs_Ratings&tab=ratings" class="<?php echo $tab === 'ratings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" fill-rule="evenodd" d="M7 0h10v1.5h5V24H2V1.5h5zm12.5 4H17v1.5H7V4H4.5v17.5h15zm-8 6.25-1-1.333-1 1.333-1.125 1.5H6.5v2.5h3.125l.375-.5.5-.667 2 2.667 1 1.333 1-1.333 1.125-1.5H17.5v-2.5h-3.125l-.375.5-.5.667z" clip-rule="evenodd"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Ratings')); ?></a>
+			<a href="load.php?id=gs_Ratings&tab=settings" class="<?php echo $tab === 'settings' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="m21.16 7.86-1-1.73a1.997 1.997 0 0 0-2.73-.73l-.53.31c-.58-.46-1.22-.83-1.9-1.11V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v.6c-.67.28-1.31.66-1.9 1.11l-.53-.31c-.96-.55-2.18-.22-2.73.73l-1 1.73c-.55.96-.22 2.18.73 2.73l.5.29c-.05.37-.08.74-.08 1.11s.03.74.08 1.11l-.5.29c-.96.55-1.28 1.78-.73 2.73l1 1.73c.55.95 1.78 1.28 2.73.73l.53-.31c.58.46 1.22.83 1.9 1.11v.6c0 1.1.9 2 2 2h2c1.1 0 2-.9 2-2v-.6a8.7 8.7 0 0 0 1.9-1.11l.53.31c.96.55 2.18.22 2.73-.73l1-1.73c.55-.96.22-2.18-.73-2.73l-.5-.29c.05-.37.08-.74.08-1.11s-.03-.74-.08-1.11l.5-.29c.96-.55 1.28-1.78.73-2.73M12 16c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Settings')); ?></a>
+			<a href="load.php?id=gs_Ratings&tab=usage" class="<?php echo $tab === 'usage' ? 'active' : ''; ?>"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><path fill="currentColor" d="M12.838 17.638q.362-.363.362-.888t-.362-.888-.888-.362-.887.363-.363.887.363.888.887.362.888-.363M12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9 2 12t.788-3.9 2.137-3.175T8.1 2.788 12 2t3.9.788 3.175 2.137T21.213 8.1 22 12t-.788 3.9-2.137 3.175-3.175 2.138T12 22m.1-14.3q.625 0 1.088.4t.462 1q0 .55-.337.975t-.763.8q-.575.5-1.012 1.1t-.438 1.35q0 .35.263.588t.612.237q.375 0 .638-.25t.337-.625q.1-.525.45-.937t.75-.788q.575-.55.988-1.2t.412-1.45q0-1.275-1.037-2.087T12.1 6q-.95 0-1.812.4T8.975 7.625q-.175.3-.112.638t.337.512q.35.2.725.125t.625-.425q.275-.375.688-.575t.862-.2"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Tab_Usage')); ?></a>
 		</div>
 
 		<div class="gssr-tab-content">
@@ -245,8 +277,8 @@ function GSSR_admin_page() {
 						<td><?php echo (int)$row['votes']; ?></td>
 						<td><?php echo GSSR_esc(date('Y-m-d H:i', (int)$row['last_vote'])); ?></td>
 						<td>
-							<form method="post" action="?id=gs_Ratings&tab=ratings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Reset_Confirm')); ?>');">
-								<input type="hidden" name="gssr_nonce" value="1">
+							<form method="post" action="load.php?id=gs_Ratings&tab=ratings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Reset_Confirm')); ?>');">
+								<input type="hidden" name="gssr_nonce" value="<?php echo GSSR_esc($csrfToken); ?>">
 								<input type="hidden" name="object_id" value="<?php echo GSSR_esc($row['object_id']); ?>">
 								<button type="submit" name="gssr_reset_object" class="gssr-btn-reset"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1em" height="1em" viewBox="0 0 32 32"><path d="M0 0h32v32H0z" fill="none"/><path fill="currentColor" d="M18 28A12 12 0 1 0 6 16v6.2l-3.6-3.6L1 20l6 6l6-6l-1.4-1.4L8 22.2V16a10 10 0 1 1 10 10Z"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Reset')); ?></button>
 							</form>
@@ -286,8 +318,8 @@ function GSSR_admin_page() {
 						<td><?php echo (int)$row['down']; ?></td>
 						<td><?php echo GSSR_esc(date('Y-m-d H:i', (int)$row['last_vote'])); ?></td>
 						<td>
-							<form method="post" action="?id=gs_Ratings&tab=ratings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Reset_Confirm')); ?>');">
-								<input type="hidden" name="gssr_nonce" value="1">
+							<form method="post" action="load.php?id=gs_Ratings&tab=ratings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Reset_Confirm')); ?>');">
+								<input type="hidden" name="gssr_nonce" value="<?php echo GSSR_esc($csrfToken); ?>">
 								<input type="hidden" name="object_id" value="<?php echo GSSR_esc($row['object_id']); ?>">
 								<button type="submit" name="gssr_reset_updown_object" class="gssr-btn-reset"><svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1em" height="1em" viewBox="0 0 32 32"><path d="M0 0h32v32H0z" fill="none"/><path fill="currentColor" d="M18 28A12 12 0 1 0 6 16v6.2l-3.6-3.6L1 20l6 6l6-6l-1.4-1.4L8 22.2V16a10 10 0 1 1 10 10Z"/></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Reset')); ?></button>
 							</form>
@@ -300,8 +332,8 @@ function GSSR_admin_page() {
 
 		<?php elseif ($tab === 'settings'): ?>
 
-			<form method="post" action="?id=gs_Ratings&tab=settings" class="gssr-settings-form">
-				<input type="hidden" name="gssr_nonce" value="1">
+			<form method="post" action="load.php?id=gs_Ratings&tab=settings" class="gssr-settings-form">
+				<input type="hidden" name="gssr_nonce" value="<?php echo GSSR_esc($csrfToken); ?>">
 
 				<label>
 					<svg xmlns="http://www.w3.org/2000/svg" style="vertical-align: middle;" width="1.2em" height="1.2em" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="none"/><g fill="none" stroke="#2859c5" stroke-width="1.5"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2" opacity=".5"/><circle cx="19" cy="12" r="2"/></g></svg> <?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Star_Scale')); ?> (3, 5, 10)
@@ -385,8 +417,8 @@ function GSSR_admin_page() {
 			<?php if (!empty($settings['ip_salt_updated_at'])): ?>
 				<p class="gssr-hint"><?php echo GSSR_esc(sprintf(i18n_r('gs_Ratings/lang_Salt_Last_Updated'), date('Y-m-d H:i', (int)$settings['ip_salt_updated_at']))); ?></p>
 			<?php endif; ?>
-			<form method="post" action="?id=gs_Ratings&tab=settings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Salt_Regenerate_Confirm')); ?>');">
-				<input type="hidden" name="gssr_nonce" value="1">
+			<form method="post" action="load.php?id=gs_Ratings&tab=settings" onsubmit="return confirm('<?php echo esc_js_string(i18n_r('gs_Ratings/lang_Salt_Regenerate_Confirm')); ?>');">
+				<input type="hidden" name="gssr_nonce" value="<?php echo GSSR_esc($csrfToken); ?>">
 				<button type="submit" name="gssr_regenerate_salt" class="gssr-btn-reset"><?php echo GSSR_esc(i18n_r('gs_Ratings/lang_Salt_Regenerate')); ?></button>
 			</form>
 
