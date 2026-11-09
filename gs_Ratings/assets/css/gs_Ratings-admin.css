@@ -87,3 +87,6 @@ hr.style-one {
 	border-top: 1px dotted #8c8c8c;
 	border-bottom: 1px dotted #fff;
 }
+
+footer{text-align:center; margin-top: 20px;}
+footer a.donate{text-decoration:none !important;}
